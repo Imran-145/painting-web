@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paint</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #d9dde3;
+        --panel: #f7f8fa;
+        --panel-2: #eceff3;
+        --ink: #171a1f;
+        --muted: #68717e;
+        --border: #b9c0cb;
+        --accent: #2878d7;
+        --accent-2: #e3f0ff;
+        --shadow: 0 10px 24px rgba(35, 42, 54, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: auto auto 1fr;
+        height: 100vh;
+      }
+
+      .titlebar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 38px;
+        padding: 6px 14px;
+        background: #f4f6f8;
+        border-bottom: 1px solid var(--border);
+        user-select: none;
+      }
+
+      .logo {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        background: #fff;
+        border: 1px solid #c7ccd5;
+      }
+
+      .logo svg,
+      button svg {
+        width: 17px;
+        height: 17px;
+        stroke: currentColor;
+        stroke-width: 2;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .title {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .ribbon {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        min-height: 94px;
+        padding: 8px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        overflow-x: auto;
+      }
+
+      .group {
+        display: grid;
+        grid-template-rows: 1fr auto;
+        min-width: max-content;
+        padding: 6px;
+        border-right: 1px solid #d8dde5;
+      }
+
+      .group:last-child {
+        border-right: 0;
+      }
+
+      .group-body {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .group-label {
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 11px;
+        text-align: center;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      button {
+        display: inline-grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: transparent;
+        color: #222832;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--panel-2);
+        border-color: #d1d7e0;
+      }
+
+      button.active {
+        background: var(--accent-2);
+        border-color: #79afe8;
+        color: #0b5eb1;
+      }
+
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .tool-grid,
+      .shape-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 34px);
+        gap: 3px;
+      }
+
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(8, 24px);
+        gap: 4px;
+      }
+
+      .swatch {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border-radius: 4px;
+        border: 1px solid #6f7784;
+        background: var(--color);
+      }
+
+      .swatch.active {
+        outline: 2px solid #111827;
+        outline-offset: 1px;
+      }
+
+      .color-stack {
+        display: grid;
+        gap: 6px;
+      }
+
+      .primary-color {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .primary-color input {
+        width: 42px;
+        height: 32px;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: #fff;
+      }
+
+      .control-stack {
+        display: grid;
+        gap: 7px;
+        min-width: 150px;
+      }
+
+      .field {
+        display: grid;
+        grid-template-columns: 54px 1fr 34px;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+
+      .field input[type="range"] {
+        width: 100%;
+      }
+
+      .field output {
+        color: var(--muted);
+        text-align: right;
+      }
+
+      .select-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+
+      select {
+        height: 30px;
+        min-width: 92px;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: #fff;
+      }
+
+      .workspace {
+        min-height: 0;
+        overflow: auto;
+        padding: 28px;
+        background:
+          linear-gradient(45deg, #c8ced8 25%, transparent 25%),
+          linear-gradient(-45deg, #c8ced8 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #c8ced8 75%),
+          linear-gradient(-45deg, transparent 75%, #c8ced8 75%);
+        background-color: #dfe3e9;
+        background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+        background-size: 20px 20px;
+      }
+
+      .canvas-shell {
+        width: max-content;
+        min-width: 320px;
+        margin: 0 auto;
+        box-shadow: var(--shadow);
+      }
+
+      canvas {
+        display: block;
+        width: min(1120px, calc(100vw - 56px));
+        height: min(650px, calc(100vh - 190px));
+        min-height: 320px;
+        background: #fff;
+        cursor: crosshair;
+        touch-action: none;
+      }
+
+      .statusbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        height: 28px;
+        padding: 0 12px;
+        background: #f8f9fb;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      @media (max-width: 720px) {
+        body {
+          overflow: auto;
+        }
+
+        .app {
+          min-height: 100vh;
+          height: auto;
+        }
+
+        .ribbon {
+          min-height: 0;
+          align-items: start;
+        }
+
+        .workspace {
+          padding: 14px;
+        }
+
+        canvas {
+          width: calc(100vw - 28px);
+          height: 58vh;
+          min-height: 360px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="titlebar">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 21h10" /><path d="M9 21V9.5L7.2 7.7a2.4 2.4 0 0 1 0-3.4l.1-.1a2.4 2.4 0 0 1 3.4 0L18 11.5V21" /><path d="M8.5 12.5h7" /></svg>
+        </div>
+        <div class="title">Paint</div>
+      </header>
+
+      <section class="ribbon" aria-label="Paint tools">
+        <div class="group">
+          <div class="group-body">
+            <button id="newCanvas" title="New canvas" aria-label="New canvas">
+              <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
+            </button>
+            <button id="saveImage" title="Save image" aria-label="Save image">
+              <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
+            </button>
+            <button id="undo" title="Undo" aria-label="Undo">
+              <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-1" /></svg>
+            </button>
+            <button id="redo" title="Redo" aria-label="Redo">
+              <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h1" /></svg>
+            </button>
+          </div>
+          <div class="group-label">File</div>
+        </div>
+
+        <div class="group">
+          <div class="group-body tool-grid">
+            <button class="tool active" data-tool="brush" title="Brush" aria-label="Brush">
+              <svg viewBox="0 0 24 24"><path d="m9 11 8.8-8.8a2.1 2.1 0 0 1 3 3L12 14" /><path d="M7 13c-2.8 0-4 2.2-4 5.5 1.2-.8 2.4-.7 3.7-.6 2.1.2 4.3.4 5.3-2.9" /></svg>
+            </button>
+            <button class="tool" data-tool="pencil" title="Pencil" aria-label="Pencil">
+              <svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Z" /><path d="m15 5 4 4" /></svg>
+            </button>
+            <button class="tool" data-tool="eraser" title="Eraser" aria-label="Eraser">
+              <svg viewBox="0 0 24 24"><path d="m7 21-4-4L14 6a2.8 2.8 0 0 1 4 0l1 1a2.8 2.8 0 0 1 0 4L9 21Z" /><path d="m6 14 4 4" /><path d="M12 21h9" /></svg>
+            </button>
+            <button class="tool" data-tool="fill" title="Fill" aria-label="Fill">
+              <svg viewBox="0 0 24 24"><path d="m19 11-8-8-7 7 8 8 7-7Z" /><path d="M2 22h20" /><path d="M18 15s3 2.2 3 4a3 3 0 0 1-6 0c0-1.8 3-4 3-4Z" /></svg>
+            </button>
+            <button class="tool" data-tool="eyedropper" title="Eyedropper" aria-label="Eyedropper">
+              <svg viewBox="0 0 24 24"><path d="m2 22 7-2 10.5-10.5a2.1 2.1 0 0 0-3-3L6 17Z" /><path d="m14 7 3 3" /><path d="m11 4 9 9" /></svg>
+            </button>
+            <button class="tool" data-tool="line" title="Line" aria-label="Line">
+              <svg viewBox="0 0 24 24"><path d="M5 19 19 5" /></svg>
+            </button>
+          </div>
+          <div class="group-label">Tools</div>
+        </div>
+
+        <div class="group">
+          <div class="group-body shape-grid">
+            <button class="tool" data-tool="rectangle" title="Rectangle" aria-label="Rectangle">
+              <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1" /></svg>
+            </button>
+            <button class="tool" data-tool="ellipse" title="Ellipse" aria-label="Ellipse">
+              <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6" /></svg>
+            </button>
+            <button class="tool" data-tool="triangle" title="Triangle" aria-label="Triangle">
+              <svg viewBox="0 0 24 24"><path d="M12 4 21 20H3Z" /></svg>
+            </button>
+          </div>
+          <div class="group-label">Shapes</div>
+        </div>
+
+        <div class="group">
+          <div class="group-body">
+            <div class="control-stack">
+              <label class="field">
+                <span>Size</span>
+                <input id="size" type="range" min="1" max="64" value="8" />
+                <output id="sizeOut">8</output>
+              </label>
+              <label class="field">
+                <span>Opacity</span>
+                <input id="opacity" type="range" min="5" max="100" value="100" />
+                <output id="opacityOut">100</output>
+              </label>
+              <label class="select-row">
+                <span>Shape</span>
+                <select id="shapeMode">
+                  <option value="stroke">Outline</option>
+                  <option value="fill">Fill</option>
+                  <option value="both">Both</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="group-label">Stroke</div>
+        </div>
+
+        <div class="group">
+          <div class="group-body">
+            <div class="color-stack">
+              <label class="primary-color">
+                <span>Color</span>
+                <input id="color" type="color" value="#111827" />
+              </label>
+              <div class="swatches" id="swatches" aria-label="Color swatches"></div>
+            </div>
+          </div>
+          <div class="group-label">Colors</div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="canvas-shell">
+          <canvas id="canvas" width="1400" height="820" aria-label="Drawing canvas"></canvas>
+          <div class="statusbar">
+            <span id="status">Ready</span>
+            <span>1400 x 820 px</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const canvas = document.querySelector("#canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const colorInput = document.querySelector("#color");
+      const sizeInput = document.querySelector("#size");
+      const opacityInput = document.querySelector("#opacity");
+      const sizeOut = document.querySelector("#sizeOut");
+      const opacityOut = document.querySelector("#opacityOut");
+      const statusText = document.querySelector("#status");
+      const shapeMode = document.querySelector("#shapeMode");
+      const undoButton = document.querySelector("#undo");
+      const redoButton = document.querySelector("#redo");
+      const swatchWrap = document.querySelector("#swatches");
+
+      const tools = new Set(["line", "rectangle", "ellipse", "triangle"]);
+      const swatches = [
+        "#000000", "#ffffff", "#7f1d1d", "#dc2626", "#f97316", "#facc15", "#16a34a", "#14b8a6",
+        "#2563eb", "#4f46e5", "#7c3aed", "#db2777", "#6b7280", "#9ca3af", "#92400e", "#111827"
+      ];
+
+      let tool = "brush";
+      let drawing = false;
+      let start = null;
+      let last = null;
+      let snapshot = null;
+      let undoStack = [];
+      let redoStack = [];
+
+      function setupCanvas() {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        saveState();
+        updateHistoryButtons();
+      }
+
+      function saveState() {
+        undoStack.push(canvas.toDataURL("image/png"));
+        if (undoStack.length > 40) undoStack.shift();
+        redoStack = [];
+        updateHistoryButtons();
+      }
+
+      function restoreState(dataUrl, callback) {
+        const image = new Image();
+        image.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, 0, 0);
+          callback?.();
+        };
+        image.src = dataUrl;
+      }
+
+      function updateHistoryButtons() {
+        undoButton.disabled = undoStack.length <= 1;
+        redoButton.disabled = redoStack.length === 0;
+      }
+
+      function pointerPosition(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: Math.round((event.clientX - rect.left) * (canvas.width / rect.width)),
+          y: Math.round((event.clientY - rect.top) * (canvas.height / rect.height))
+        };
+      }
+
+      function configureStroke() {
+        ctx.lineCap = tool === "pencil" ? "butt" : "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = tool === "pencil" ? Math.max(1, Number(sizeInput.value) / 2) : Number(sizeInput.value);
+        ctx.globalAlpha = Number(opacityInput.value) / 100;
+        ctx.strokeStyle = tool === "eraser" ? "#ffffff" : colorInput.value;
+        ctx.fillStyle = colorInput.value;
+        ctx.globalCompositeOperation = "source-over";
+      }
+
+      function drawSegment(from, to) {
+        configureStroke();
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawShape(from, to) {
+        configureStroke();
+        const x = Math.min(from.x, to.x);
+        const y = Math.min(from.y, to.y);
+        const w = Math.abs(to.x - from.x);
+        const h = Math.abs(to.y - from.y);
+        const mode = shapeMode.value;
+
+        ctx.beginPath();
+        if (tool === "line") {
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+          ctx.stroke();
+        } else if (tool === "rectangle") {
+          if (mode === "fill" || mode === "both") ctx.fillRect(x, y, w, h);
+          if (mode === "stroke" || mode === "both") ctx.strokeRect(x, y, w, h);
+        } else if (tool === "ellipse") {
+          ctx.ellipse(x + w / 2, y + h / 2, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2);
+          if (mode === "fill" || mode === "both") ctx.fill();
+          if (mode === "stroke" || mode === "both") ctx.stroke();
+        } else if (tool === "triangle") {
+          ctx.moveTo(from.x + (to.x - from.x) / 2, from.y);
+          ctx.lineTo(to.x, to.y);
+          ctx.lineTo(from.x, to.y);
+          ctx.closePath();
+          if (mode === "fill" || mode === "both") ctx.fill();
+          if (mode === "stroke" || mode === "both") ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function floodFill(point) {
+        const fill = hexToRgba(colorInput.value, Number(opacityInput.value) / 100);
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = image.data;
+        const startIndex = (point.y * canvas.width + point.x) * 4;
+        const target = data.slice(startIndex, startIndex + 4);
+
+        if (colorsMatch(target, fill)) return;
+
+        const stack = [point];
+        while (stack.length) {
+          const { x, y } = stack.pop();
+          if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) continue;
+          const index = (y * canvas.width + x) * 4;
+          if (!colorsMatch(data.slice(index, index + 4), target)) continue;
+
+          data[index] = fill[0];
+          data[index + 1] = fill[1];
+          data[index + 2] = fill[2];
+          data[index + 3] = fill[3];
+          stack.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
+        }
+        ctx.putImageData(image, 0, 0);
+      }
+
+      function colorsMatch(a, b) {
+        return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
+      }
+
+      function hexToRgba(hex, alpha) {
+        const value = hex.replace("#", "");
+        return [
+          parseInt(value.slice(0, 2), 16),
+          parseInt(value.slice(2, 4), 16),
+          parseInt(value.slice(4, 6), 16),
+          Math.round(alpha * 255)
+        ];
+      }
+
+      function rgbaToHex(data) {
+        return "#" + [data[0], data[1], data[2]].map((value) => value.toString(16).padStart(2, "0")).join("");
+      }
+
+      function setTool(nextTool) {
+        tool = nextTool;
+        document.querySelectorAll(".tool").forEach((button) => {
+          button.classList.toggle("active", button.dataset.tool === tool);
+        });
+        statusText.textContent = `${nextTool[0].toUpperCase()}${nextTool.slice(1)} selected`;
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        canvas.setPointerCapture(event.pointerId);
+        const point = pointerPosition(event);
+
+        if (tool === "eyedropper") {
+          const pixel = ctx.getImageData(point.x, point.y, 1, 1).data;
+          colorInput.value = rgbaToHex(pixel);
+          setActiveSwatch();
+          statusText.textContent = `Picked ${colorInput.value}`;
+          return;
+        }
+
+        if (tool === "fill") {
+          floodFill(point);
+          saveState();
+          statusText.textContent = "Area filled";
+          return;
+        }
+
+        drawing = true;
+        start = point;
+        last = point;
+        snapshot = tools.has(tool) ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        const point = pointerPosition(event);
+        statusText.textContent = `${point.x}, ${point.y}px`;
+        if (!drawing) return;
+
+        if (tools.has(tool)) {
+          ctx.putImageData(snapshot, 0, 0);
+          drawShape(start, point);
+          return;
+        }
+
+        drawSegment(last, point);
+        last = point;
+      });
+
+      function finishDrawing(event) {
+        if (!drawing) return;
+        if (tools.has(tool)) {
+          ctx.putImageData(snapshot, 0, 0);
+          drawShape(start, pointerPosition(event));
+        }
+        drawing = false;
+        start = null;
+        last = null;
+        snapshot = null;
+        saveState();
+      }
+
+      canvas.addEventListener("pointerup", finishDrawing);
+      canvas.addEventListener("pointercancel", finishDrawing);
+
+      document.querySelectorAll(".tool").forEach((button) => {
+        button.addEventListener("click", () => setTool(button.dataset.tool));
+      });
+
+      sizeInput.addEventListener("input", () => {
+        sizeOut.textContent = sizeInput.value;
+      });
+
+      opacityInput.addEventListener("input", () => {
+        opacityOut.textContent = opacityInput.value;
+      });
+
+      document.querySelector("#newCanvas").addEventListener("click", () => {
+        if (!confirm("Clear the canvas?")) return;
+        ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        saveState();
+        statusText.textContent = "New canvas";
+      });
+
+      document.querySelector("#saveImage").addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.download = "paint-drawing.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+
+      undoButton.addEventListener("click", () => {
+        if (undoStack.length <= 1) return;
+        redoStack.push(undoStack.pop());
+        restoreState(undoStack[undoStack.length - 1], updateHistoryButtons);
+      });
+
+      redoButton.addEventListener("click", () => {
+        if (!redoStack.length) return;
+        const next = redoStack.pop();
+        undoStack.push(next);
+        restoreState(next, updateHistoryButtons);
+      });
+
+      function setActiveSwatch() {
+        document.querySelectorAll(".swatch").forEach((button) => {
+          button.classList.toggle("active", button.dataset.color.toLowerCase() === colorInput.value.toLowerCase());
+        });
+      }
+
+      swatches.forEach((color) => {
+        const button = document.createElement("button");
+        button.className = "swatch";
+        button.dataset.color = color;
+        button.style.setProperty("--color", color);
+        button.title = color;
+        button.setAttribute("aria-label", color);
+        button.addEventListener("click", () => {
+          colorInput.value = color;
+          setActiveSwatch();
+        });
+        swatchWrap.append(button);
+      });
+
+      colorInput.addEventListener("input", setActiveSwatch);
+      setupCanvas();
+      setActiveSwatch();
+    </script>
+  </body>
+</html>
